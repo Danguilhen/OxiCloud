@@ -2445,7 +2445,18 @@ pub async fn pending_flow_options(
         _ => None,
     };
 
-    let (drives, home_idx) = drives_and_home(&state, user.id).await?;
+    let (all_drives, home_idx) = drives_and_home(&state, user.id).await?;
+    // Links retire the drive picker: shares arrive as links in the default
+    // personal drive, so the pairing always yields that drive and there is
+    // nothing else to choose. `nc_drive_markers()` is false in `auto` mode.
+    let (drives, home_idx) = if state.nc_drive_markers() {
+        (all_drives, home_idx)
+    } else {
+        match home_idx {
+            Some(idx) => (vec![all_drives[idx].clone()], Some(0)),
+            None => (Vec::new(), None),
+        }
+    };
 
     let mut out: Vec<crate::application::dtos::user_dto::PendingFlowDriveDto> = drives
         .iter()
@@ -2697,15 +2708,21 @@ pub async fn grant_pending_flow(
     // unconditionally, and nothing in between could notice. A caller that
     // sends the home drive now gets the same credential as one that sends
     // nothing.
-    let drive_id = match request.drive_id.as_deref() {
-        Some(requested) => {
-            let (drives, home_idx) = drives_and_home(&state, user.id).await?;
-            let is_home = home_idx
-                .and_then(|i| drives.get(i))
-                .is_some_and(|home| home.id == requested);
-            if is_home { None } else { Some(requested) }
+    let drive_id = if !state.nc_drive_markers() {
+        // With links on, every pairing yields the default personal drive;
+        // a requested `user~<drive>` marker would be refused by Basic auth.
+        None
+    } else {
+        match request.drive_id.as_deref() {
+            Some(requested) => {
+                let (drives, home_idx) = drives_and_home(&state, user.id).await?;
+                let is_home = home_idx
+                    .and_then(|i| drives.get(i))
+                    .is_some_and(|home| home.id == requested);
+                if is_home { None } else { Some(requested) }
+            }
+            None => None,
         }
-        None => None,
     };
 
     // Refuse early with a NAMED error_type, so the UI can say what to do

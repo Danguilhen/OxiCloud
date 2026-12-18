@@ -1087,7 +1087,7 @@ pub struct PendingFlowOptionsDto {
 /// Complete a pending pairing.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PendingFlowGrantDto {
-    /// Drive to scope the credential to. Omit for the only drive.
+    /// Drive to scope the credential to. Ignored while links are on.
     pub drive_id: Option<String>,
     /// Scopes the user confirmed. Narrowed by the app-password ceiling, so
     /// this cannot grant more than a pairing may hold.

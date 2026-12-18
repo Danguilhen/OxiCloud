@@ -461,13 +461,14 @@ variable: tilde_user=lk_bob~{{bob_home}}
 
 HTTP 401
 
+# The picker route is gone on current main; only its GET redirect remains.
 POST {{base_url}}/login/v2/flow/no-such-flow/drive
 Content-Type: application/x-www-form-urlencoded
 ```
 drive={{bob_home}}
 ```
 
-HTTP 404
+HTTP 405
 
 
 # NC clients mark a link as a received share: `nc:mount-type` shared and `S`/`M` in

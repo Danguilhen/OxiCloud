@@ -185,11 +185,12 @@ HTTP 207
 reports_etag_before: xpath "string(//*[local-name()='getetag'])"
 
 # Folder etags have one-second resolution; the upload must land in a later second than the captures.
+# Ancestor bumps can step one second ahead of the clock, so wait past two whole seconds.
 PUT {{base_url}}/webdav/Reports/etag.txt
 Authorization: Bearer {{alice_token}}
 Content-Type: text/plain
 [Options]
-delay: 1100
+delay: 2500
 ```
 moves the etag
 ```
